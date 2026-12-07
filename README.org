@@ -65,3 +65,45 @@ and inserts it as ~NEXT_REVIEW~.
 
 Several options, such as the format of the time stamps, may be set
 using the ~customize-group~ command for the ~org-review~ group.
+
+* Additions in this fork
+
+- ~org-review-mark-reviewed~ marks the entry at point reviewed, in an Org
+  buffer or the agenda. With ~org-review-prompt-next-date~ it asks for the
+  next review date, prefilled with today plus the entry's delay (RET
+  accepts). With ~org-review-log-into-drawer~ it logs the review in the
+  entry's log; with a prefix argument it asks for a note to log with it.
+  ~org-review-after-review-hook~ runs afterwards.
+- ~org-review-bulk-mark-reviewed~ does the same without prompts, for
+  ~org-agenda-bulk-custom-functions~.
+- ~org-review-state-delays~ and ~org-review-state-mode~ tie review dates to
+  TODO states: entering a listed state (say ~("WAITING" . "+14d")~) sets
+  ~NEXT_REVIEW~, asking for it after any state note when the change was
+  interactive, and leaving the state removes it.
+- ~org-review-entry-delay~ gives an entry's delay: its own ~REVIEW_DELAY~,
+  then its state's delay, then an inherited ~REVIEW_DELAY~, then
+  ~org-review-delay~.
+- Time stamps are built the same way whether or not
+  ~org-time-stamp-formats~ carries brackets (Org 9.6 removed them), and
+  property values are read in naked, inactive or active form.
+
+Tests: ~emacs --batch -Q -L . -l tests/org-review-tests.el -f ert-run-tests-batch-and-exit~
+(Org must be loadable, e.g. after ~package-initialize~).
+
+#+begin_src emacs-lisp
+(use-package org-review
+  :after org
+  :custom
+  (org-review-last-timestamp-format 'inactive)
+  (org-review-next-timestamp-format 'inactive)
+  (org-review-prompt-next-date t)
+  (org-review-log-into-drawer t)
+  (org-review-state-delays '(("WAITING" . "+14d")))
+  :config
+  (org-review-state-mode 1))
+
+(with-eval-after-load 'org-agenda
+  (define-key org-agenda-mode-map (kbd "C-c C-r") #'org-review-mark-reviewed)
+  (add-to-list 'org-agenda-bulk-custom-functions
+               '(?R org-review-bulk-mark-reviewed)))
+#+end_src
